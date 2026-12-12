@@ -139,18 +139,20 @@ Both judge outputs are committed in `baselines/evidence/`. The same generator an
 one run and 18/18 in the other: faithfulness varies between runs, so a single number is not a property of the
 system.
 
-A judge from another family: OpenAI `gpt-5.4`, scoring the answers of embeddings 3-large + Haiku, run 1.
+Two judges from two families on the same 20 answers (embeddings 3-large + Haiku, run 1):
 
-| | Result |
-|---|---|
-| Agreement with the 12 labelled calibration answers | 12/12 |
-| Answers fully supported by the retrieved chunks | 18/20 (90%) |
-| Flagged as unsupported | the Devsu-E2E "Compra" scenario count; the `VIEWPORT` / mobile-size question |
+| | Claude Sonnet 5.5 | OpenAI gpt-5.4 |
+|---|---|---|
+| Agreement with the 12 labelled calibration answers | 12/12 | 12/12 |
+| Answers fully supported by the retrieved chunks | 18/20 (90%) | 18/20 (90%) |
+| Flagged as unsupported | `VIEWPORT` / mobile-size question; Demoblaze signup and login question | `VIEWPORT` / mobile-size question; Devsu-E2E "Compra" scenario count |
+| Cost | $0.091 (32,043 in / 2,733 out) | not computed (no confirmed prices); 19,694 in / 1,081 out |
 
-The `VIEWPORT` answer is the same question the Sonnet judge flagged in the earlier run, on a different run and a
-different retriever. Two judges from two families agreeing on that question is a better sign than either alone,
-but it is one question. I did not run the Sonnet judge on these 20 answers (see Limits), so the two judges are not
-compared on identical answers. The OpenAI judge's cost is not computed (no confirmed prices).
+Same score, but not the same answers: the judges agree on 18 of 20 verdicts, and they both flag only the
+`VIEWPORT` answer (the one Sonnet also flagged in the earlier run). Each flags one answer the other accepts. A
+matching headline number hides that, and it is the reason to read the flagged answers instead of trusting a single
+judge's percentage. Neither judge is shown to be right on those two disputed answers: I did not adjudicate them by
+hand. Both outputs are in `baselines/evidence/`.
 
 ## What the numbers say
 
@@ -190,8 +192,8 @@ The pass-rate and hit@3 drops themselves are covered by unit tests, not by a liv
   assistant. Chunk ids are validated against the corpus, but the labels were not independently audited, so
   "12/12 agreement" means agreement with those drafted labels.
 - The Sonnet judge is from the same family as the Haiku generator, which can favour its own style. The OpenAI judge
-  above removes that overlap for one run. The two judges were not run on the same answers: my Anthropic key began
-  returning 401 partway through this work, so the Sonnet judge on the embeddings run is missing.
+  above removes that overlap for one run, and the two agreed on 18 of 20 verdicts. The two disputed answers were
+  not adjudicated by hand.
 - Embeddings were measured with two OpenAI models on one corpus of six documents. Nothing here says how they
   compare with BM25 on a larger corpus.
 - Generation is not deterministic: pass rate moved between runs here (24 vs 25 of 31) and so did faithfulness.
