@@ -13,6 +13,7 @@ from llm_eval.report import to_markdown as harness_markdown
 
 from rag_eval.chunker import Chunk, load_corpus
 from rag_eval.embeddings import EmbeddingRetriever, FakeEmbedder, OpenAIEmbedder
+from rag_eval.gate import check_gate
 from rag_eval.judge import agreement, judge_faithfulness
 from rag_eval.pipeline import REFUSAL, evaluate_pipeline
 from rag_eval.questions import load_questions
@@ -133,6 +134,20 @@ def _cmd_judge(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_gate(args: argparse.Namespace) -> int:
+    current = json.loads(Path(args.current).read_text(encoding="utf-8"))
+    baseline = json.loads(Path(args.baseline).read_text(encoding="utf-8"))
+    problems = check_gate(current, baseline, args.max_drop)
+    for problem in problems:
+        print(problem)
+    if not problems:
+        print(
+            f"OK: pass rate {current['pass_rate']:.1%} (baseline {baseline['pass_rate']:.1%}), "
+            f"hit@3 {current['retrieval']['hit@3']:.3f} (baseline {baseline['retrieval']['hit@3']:.3f})"
+        )
+    return 1 if problems else 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="rag-eval")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -166,6 +181,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     judge.add_argument("--price-out", type=float, default=0.0, help="USD per 1M output tokens")
     judge.add_argument("--out")
     judge.set_defaults(func=_cmd_judge)
+
+    gate = sub.add_parser("gate", help="fail (exit 1) if a run is worse than a stored baseline")
+    gate.add_argument("--current", required=True, help="`run --out` JSON of the new run")
+    gate.add_argument("--baseline", required=True, help="`run --out` JSON to compare against")
+    gate.add_argument("--max-drop", type=float, default=0.02)
+    gate.set_defaults(func=_cmd_gate)
 
     args = parser.parse_args(argv)
     return args.func(args)
