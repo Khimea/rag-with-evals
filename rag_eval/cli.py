@@ -12,7 +12,8 @@ from llm_eval.models import load_model
 from llm_eval.report import to_markdown as harness_markdown
 
 from rag_eval.chunker import Chunk, load_corpus
-from rag_eval.pipeline import evaluate_pipeline
+from rag_eval.judge import agreement, judge_faithfulness
+from rag_eval.pipeline import REFUSAL, evaluate_pipeline
 from rag_eval.questions import load_questions
 from rag_eval.retrieval_eval import evaluate_retrieval, to_markdown
 from rag_eval.retrievers import BM25Retriever, Retriever
@@ -66,6 +67,65 @@ def _cmd_run(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_judge(args: argparse.Namespace) -> int:
+    by_id = {c.id: c for c in load_corpus(args.corpus)}
+    judge = load_model(args.model)
+    rows = [
+        json.loads(line)
+        for line in Path(args.calibration).read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    items = [(r["question"], r["answer"], [by_id[i] for i in r["chunk_ids"]]) for r in rows]
+    scored: list[dict] = []
+    if args.records:
+        run = json.loads(Path(args.records).read_text(encoding="utf-8"))
+        scored = [r for r in run["records"] if r["retrieved_ids"] and r["answer"] != REFUSAL]
+        items += [(r["question"], r["answer"], [by_id[i] for i in r["retrieved_ids"]]) for r in scored]
+
+    async def run_all():
+        return await asyncio.gather(*(judge_faithfulness(judge, q, a, c) for q, a, c in items))
+
+    verdicts = asyncio.run(run_all())
+    calibration = agreement(verdicts[: len(rows)], [r["human_supported"] for r in rows])
+    calibration["disagreements"] = [
+        r["id"] for r, v in zip(rows, verdicts) if v.supported is not r["human_supported"]
+    ]
+    tokens_in = sum(v.input_tokens for v in verdicts)
+    tokens_out = sum(v.output_tokens for v in verdicts)
+    result: dict = {
+        "judge": judge.name,
+        "calibration": calibration,
+        "input_tokens": tokens_in,
+        "output_tokens": tokens_out,
+        "cost_usd": round(tokens_in / 1e6 * args.price_in + tokens_out / 1e6 * args.price_out, 6),
+    }
+    print(
+        f"Judge {judge.name}: agreement {calibration['agree']}/{calibration['n']} "
+        f"({calibration['rate']:.1%}), unparseable {calibration['unparseable']}, "
+        f"disagreements {calibration['disagreements']}"
+    )
+    if scored:
+        faithful = [v.supported for v in verdicts[len(rows) :]]
+        result["faithfulness"] = {
+            "n": len(faithful),
+            "supported": sum(s is True for s in faithful),
+            "unsupported": sum(s is False for s in faithful),
+            "unparseable": sum(s is None for s in faithful),
+            "rate": round(sum(s is True for s in faithful) / len(faithful), 4),
+            "unsupported_questions": [
+                r["question"] for r, s in zip(scored, faithful) if s is False
+            ],
+        }
+        print(
+            f"Faithfulness of {len(faithful)} answers: {result['faithfulness']['rate']:.1%} "
+            f"supported, {result['faithfulness']['unparseable']} unparseable"
+        )
+    print(f"Judge cost: ${result['cost_usd']}")
+    if args.out:
+        _write_json(args.out, result)
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="rag-eval")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -89,6 +149,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     run.add_argument("--price-out", type=float, default=0.0, help="USD per 1M output tokens")
     run.add_argument("--out")
     run.set_defaults(func=_cmd_run)
+
+    judge = sub.add_parser("judge", help="calibrate the faithfulness judge, optionally score a run")
+    judge.add_argument("--model", required=True, help="the judge: fake | anthropic:<id> | openai:<id>")
+    judge.add_argument("--corpus", default="corpus")
+    judge.add_argument("--calibration", default="data/judge_calibration.jsonl")
+    judge.add_argument("--records", help="a `run --out` JSON whose answers should be scored too")
+    judge.add_argument("--price-in", type=float, default=0.0, help="USD per 1M input tokens")
+    judge.add_argument("--price-out", type=float, default=0.0, help="USD per 1M output tokens")
+    judge.add_argument("--out")
+    judge.set_defaults(func=_cmd_judge)
 
     args = parser.parse_args(argv)
     return args.func(args)
