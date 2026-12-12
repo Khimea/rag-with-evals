@@ -1,0 +1,104 @@
+{
+  "model": "rag:embeddings:openai:text-embedding-3-large:anthropic:claude-haiku-5-5",
+  "total": 31,
+  "passed": 27,
+  "errors": 0,
+  "pass_rate": 0.871,
+  "latency_p50_s": 1.3184,
+  "latency_p95_s": 2.7923,
+  "input_tokens": 27124,
+  "output_tokens": 6812,
+  "cost_usd": 0.006118,
+  "by_tag": {
+    "devsu": 1.0,
+    "duplicate-chunks": 1.0,
+    "lexical": 0.9412,
+    "paraphrase": 0.7857,
+    "playwright": 0.8,
+    "poc": 0.75,
+    "unanswerable": 1.0
+  },
+  "failures": [
+    {
+      "id": "q01",
+      "error": null,
+      "failed_checks": [
+        "regex: expected regex: '\\\\bLAT\\\\b'"
+      ]
+    },
+    {
+      "id": "q13",
+      "error": null,
+      "failed_checks": [
+        "regex: expected regex: '(?i)p[aá]gina'"
+      ]
+    },
+    {
+      "id": "q18",
+      "error": null,
+      "failed_checks": [
+        "regex: expected regex: '(?i)\\\\b(cuatro|4)\\\\b'"
+      ]
+    },
+    {
+      "id": "q22",
+      "error": null,
+      "failed_checks": [
+        "contains: expected contains: 'cypress-cucumber-preprocessor'"
+      ]
+    }
+  ],
+  "retrieval": {
+    "n": 23,
+    "hit@1": 0.5652173913043478,
+    "hit@3": 0.8260869565217391,
+    "hit@5": 1.0,
+    "mrr": 0.7057971014492754,
+    "by_tag": {
+      "devsu": {
+        "n": 4,
+        "hit@1": 0.5,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "mrr": 0.7083333333333334
+      },
+      "duplicate-chunks": {
+        "n": 1,
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "mrr": 0.3333333333333333
+      },
+      "lexical": {
+        "n": 12,
+        "hit@1": 0.5833333333333334,
+        "hit@3": 0.9166666666666666,
+        "hit@5": 1.0,
+        "mrr": 0.7430555555555555
+      },
+      "paraphrase": {
+        "n": 11,
+        "hit@1": 0.5454545454545454,
+        "hit@3": 0.7272727272727273,
+        "hit@5": 1.0,
+        "mrr": 0.6651515151515152
+      },
+      "playwright": {
+        "n": 15,
+        "hit@1": 0.6,
+        "hit@3": 0.8,
+        "hit@5": 1.0,
+        "mrr": 0.7244444444444444
+      },
+      "poc": {
+        "n": 4,
+        "hit@1": 0.5,
+        "hit@3": 0.75,
+        "hit@5": 1.0,
+        "mrr": 0.6333333333333333
+      }
+    },
+    "retriever": "embeddings:openai:text-embedding-3-large"
+  },
+  "refusal_rate": 1.0
+}

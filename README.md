@@ -31,6 +31,7 @@ pip install -e ".[dev]"            # also installs llm-eval-harness, pinned by c
 pytest                             # 63 tests, all offline
 
 rag-eval retrieval --retriever bm25                  # free, no API
+rag-eval retrieval --retriever embeddings:text-embedding-3-large   # needs OPENAI_API_KEY and `.[openai]`
 rag-eval run --model fake                            # whole pipeline, no API
 ```
 
@@ -47,20 +48,63 @@ CI runs offline (fake model, fake embeddings). Live runs are manual.
 
 ## Results
 
-### Retrieval: BM25 (pure Python, no dependencies)
+### Retrieval: BM25 against OpenAI embeddings
 
-23 answerable questions.
+23 answerable questions. BM25 is pure Python with no dependencies. The embeddings are OpenAI's
+`text-embedding-3-small` and `text-embedding-3-large` (cosine similarity, vectors cached on disk); embedding the
+whole corpus and all questions costs fractions of a cent.
 
-| scope | n | hit@1 | hit@3 | hit@5 | MRR |
-|---|---|---|---|---|---|
-| all | 23 | 0.522 | 0.696 | 0.783 | 0.614 |
-| lexical (worded like the docs) | 12 | 0.583 | 0.667 | 0.833 | 0.649 |
-| paraphrase | 11 | 0.455 | 0.727 | 0.727 | 0.576 |
+| retriever | hit@1 | hit@3 | hit@5 | MRR |
+|---|---|---|---|---|
+| BM25 | 0.522 | 0.696 | 0.783 | 0.614 |
+| embeddings 3-small | 0.609 | 0.783 | 0.870 | 0.696 |
+| embeddings 3-large | 0.565 | 0.826 | 1.000 | 0.706 |
 
-Paraphrased questions are not clearly worse here. With six short documents even a paraphrase shares enough
-words with the right chunk, so this corpus is too small to expose BM25's weakness.
+By question type (hit@3):
 
-### End to end: BM25 + Claude Haiku 5.5, three runs
+| retriever | lexical (12, worded like the docs) | paraphrase (11) |
+|---|---|---|
+| BM25 | 0.667 | 0.727 |
+| embeddings 3-small | 0.750 | 0.818 |
+| embeddings 3-large | 0.917 | 0.727 |
+
+Embeddings beat BM25 on every cut except `3-large` on paraphrases, where it ties. The expected pattern, with
+embeddings helping paraphrases most, does not show up: `3-large` gains on the questions worded like the docs and
+only ties on the paraphrased ones. BM25 was not clearly worse on paraphrases either: with six short documents even
+a paraphrase shares enough words with the right chunk, so this corpus is too small to expose BM25's weakness. The
+gain is real but modest, and 23 questions cannot separate `3-small` from `3-large` (one question is 4.3 points).
+The per-run summaries are in `baselines/evidence/`.
+
+### End to end
+
+Embeddings 3-large + Claude Haiku 5.5, three runs, against BM25 + Haiku:
+
+| | BM25 + Haiku | embeddings 3-large + Haiku |
+|---|---|---|
+| Pass rate | 24, 25, 25 of 31 | 27, 27, 27 of 31 (87.1%) |
+| Failing questions | 6 every run + q20 once | q01, q13, q18, q22 every run |
+| Refusal on unanswerable questions | 8/8 | 8/8 |
+| Latency p50 / p95 | 1.05-1.24 s / 2.63-3.37 s | 1.23-1.61 s / 2.53-3.24 s |
+| Tokens per run (in / out) | 24,224 / 6,214-6,401 | 27,124 / 6,277-6,812 |
+| Cost per run | $0.0055-0.0056 | $0.0059-0.0061 |
+
+All four failures with embeddings are retrieval misses: the relevant chunk is not in the top 3 and the model
+refuses (q13, q18, q22) or answers correctly without the exact word the check wants (q01 describes the layers of
+the LAT pattern without writing "LAT"). Better retrieval moved the pass rate by two or three questions, and a few
+questions differ between retrievers in both directions.
+
+Generator swap, one run each, same retriever (3-large):
+
+| generator | Pass rate | Refusal | Latency p50 / p95 | Tokens (in / out) |
+|---|---|---|---|---|
+| Claude Haiku 5.5 | 27/31 | 8/8 | 1.23 s / 2.53 s (run 3) | 27,124 / 6,534 |
+| OpenAI gpt-5.4-mini | 26/31 | 8/8 | 0.89 s / 1.34 s | 15,967 / 978 |
+
+One run of the OpenAI generator proves the adapter works and nothing about which model is better. Its cost is
+not computed because I did not confirm OpenAI's current prices. It needs the harness fix `85bf4c6`
+(see Limits).
+
+BM25 + Haiku, three runs, in detail:
 
 | | Result |
 |---|---|
@@ -94,6 +138,19 @@ Judge: Claude Sonnet 5.5, scoring every answer of one run that is not a refusal 
 Both judge outputs are committed in `baselines/evidence/`. The same generator and the same questions gave 16/18 in
 one run and 18/18 in the other: faithfulness varies between runs, so a single number is not a property of the
 system.
+
+A judge from another family: OpenAI `gpt-5.4`, scoring the answers of embeddings 3-large + Haiku, run 1.
+
+| | Result |
+|---|---|
+| Agreement with the 12 labelled calibration answers | 12/12 |
+| Answers fully supported by the retrieved chunks | 18/20 (90%) |
+| Flagged as unsupported | the Devsu-E2E "Compra" scenario count; the `VIEWPORT` / mobile-size question |
+
+The `VIEWPORT` answer is the same question the Sonnet judge flagged in the earlier run, on a different run and a
+different retriever. Two judges from two families agreeing on that question is a better sign than either alone,
+but it is one question. I did not run the Sonnet judge on these 20 answers (see Limits), so the two judges are not
+compared on identical answers. The OpenAI judge's cost is not computed (no confirmed prices).
 
 ## What the numbers say
 
@@ -132,17 +189,21 @@ The pass-rate and hit@3 drops themselves are covered by unit tests, not by a liv
 - The questions, their relevant-chunk labels and the 12 judge-calibration answers were drafted with an AI
   assistant. Chunk ids are validated against the corpus, but the labels were not independently audited, so
   "12/12 agreement" means agreement with those drafted labels.
-- The judge is from the same model family as the generator, which can favour its own style. A judge from another
-  family is the planned fix.
-- **Not measured yet:** the BM25 vs OpenAI embeddings comparison. The embeddings retriever is implemented and
-  tested offline (fake embedder, injected client, disk cache), but it has not run against the real API.
+- The Sonnet judge is from the same family as the Haiku generator, which can favour its own style. The OpenAI judge
+  above removes that overlap for one run. The two judges were not run on the same answers: my Anthropic key began
+  returning 401 partway through this work, so the Sonnet judge on the embeddings run is missing.
+- Embeddings were measured with two OpenAI models on one corpus of six documents. Nothing here says how they
+  compare with BM25 on a larger corpus.
 - Generation is not deterministic: pass rate moved between runs here (24 vs 25 of 31) and so did faithfulness.
   Three runs are not enough to put an error bar on anything.
 - The corpus is a snapshot (`corpus/manifest.json` records each source and blob sha). There is no script yet that
   re-fetches it, so refreshing it is a manual step.
 - With the embeddings retriever, the query embedding is a blocking network call inside the async pipeline, so the
   harness timeout cannot interrupt it. Irrelevant for BM25; relevant before running embeddings in volume.
-- The OpenAI adapter of the harness has not been exercised live.
+- The harness's OpenAI adapter sent a parameter newer OpenAI models reject (`max_tokens`); running it live here
+  found that, and the fix is commit `85bf4c6` of llm-eval-harness. Until this repo's `pyproject.toml` pins that
+  commit, `--model openai:...` fails on the older pinned one (`34cada2`). The OpenAI generator and judge numbers
+  above were produced with the fixed harness installed locally.
 
 ## Layout
 
