@@ -1,6 +1,16 @@
-# rag-with-evals
+<h1 align="center"><img src="assets/banner.svg" alt="rag-with-evals. Part 2 of 3: a RAG over six QA repositories, built to be measured." width="100%"></h1>
 
-[![ci](https://github.com/Khimea/rag-with-evals/actions/workflows/ci.yml/badge.svg)](https://github.com/Khimea/rag-with-evals/actions/workflows/ci.yml)
+<p align="center">
+  <a href="https://github.com/Khimea/rag-with-evals/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Khimea/rag-with-evals/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-0b6e66?style=flat-square&labelColor=0e1a24">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-0b6e66?style=flat-square&labelColor=0e1a24">
+</p>
+
+| Part 1 · a model | Part 2 · a RAG | Part 3 · an agent |
+|:--|:--|:--|
+| [llm-eval-harness](https://github.com/Khimea/llm-eval-harness) | **rag-with-evals** (this repo) | [agent-with-tests](https://github.com/Khimea/agent-with-tests) |
+
+<p align="center"><img src="assets/at-a-glance.svg" alt="31 questions, 41 chunks, hit at 3 from 0.696 with BM25 to 0.826 with embeddings, 63 tests" width="100%"></p>
 
 A small RAG that answers questions about six QA repositories, **built to be measured**: retrieval metrics,
 answer checks, a faithfulness judge and a CI regression gate. Part 2 of a series that starts with
@@ -10,6 +20,9 @@ The point is not the chatbot. It is knowing, with numbers, whether a change made
 and knowing which half broke: the retrieval or the generation.
 
 ## What it measures
+
+<p align="center"><img src="assets/how-it-works.svg" alt="A question goes through a retriever and a generator; retrieval metrics, answer checks and a faithfulness judge measure the result" width="100%"></p>
+<p align="center"><sub>The pipeline, and what is measured at each stage.</sub></p>
 
 | Layer | How | Where |
 |---|---|---|
@@ -104,6 +117,9 @@ One run of the OpenAI generator proves the adapter works and nothing about which
 not computed because I did not confirm OpenAI's current prices. It needs the harness fix `85bf4c6`
 (see Limits).
 
+<details>
+<summary><strong>Run details and how the checks work</strong> · BM25 + Haiku three runs, prices, why the checks are strict</summary>
+
 BM25 + Haiku, three runs, in detail:
 
 | | Result |
@@ -123,6 +139,8 @@ How the checks work, because they decide every number above: the harness checks 
 "PactumJS"), the short-token checks match whole words, and a refusal only counts if the answer contains the exact
 refusal phrase. An earlier version of this repo used looser checks and reported 25/31 in every run; the review
 that found this is why q20 now fails when the answer only cites a chunk.
+
+</details>
 
 ### Faithfulness judge
 
@@ -216,4 +234,9 @@ corpus/     snapshot of the six READMEs + manifest.json
 data/       questions.jsonl  judge_calibration.jsonl
 baselines/  committed baselines for the gate; evidence/ holds the run and judge summaries behind this README
 tests/      63 offline tests
+assets/     banner and diagrams used by this README
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE).
