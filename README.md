@@ -216,5 +216,4 @@ corpus/     snapshot of the six READMEs + manifest.json
 data/       questions.jsonl  judge_calibration.jsonl
 baselines/  committed baselines for the gate; evidence/ holds the run and judge summaries behind this README
 tests/      63 offline tests
-docs/       design and implementation plan
 ```
