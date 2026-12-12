@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rag-with-evals"
+version = "0.1.0"
+description = "A small RAG over QA READMEs, measured with retrieval metrics, a faithfulness judge and a CI regression gate."
+requires-python = ">=3.11"
+dependencies = [
+    "llm-eval-harness @ git+https://github.com/Khimea/llm-eval-harness@34cada2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+anthropic = ["anthropic"]
+openai = ["openai"]
+
+[project.scripts]
+rag-eval = "rag_eval.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["rag_eval*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
