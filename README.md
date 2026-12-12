@@ -201,9 +201,9 @@ The pass-rate and hit@3 drops themselves are covered by unit tests, not by a liv
 - With the embeddings retriever, the query embedding is a blocking network call inside the async pipeline, so the
   harness timeout cannot interrupt it. Irrelevant for BM25; relevant before running embeddings in volume.
 - The harness's OpenAI adapter sent a parameter newer OpenAI models reject (`max_tokens`); running it live here
-  found that, and the fix is commit `85bf4c6` of llm-eval-harness. Until this repo's `pyproject.toml` pins that
-  commit, `--model openai:...` fails on the older pinned one (`34cada2`). The OpenAI generator and judge numbers
-  above were produced with the fixed harness installed locally.
+  found that, and the fix is commit `85bf4c6` of llm-eval-harness, which this repo now pins. The OpenAI generator
+  and judge numbers above were produced with that fix installed from a local checkout of the same code. The
+  adapter has been tried on two OpenAI chat models (`gpt-5.4-mini` as generator, `gpt-5.4` as judge).
 
 ## Layout
 
