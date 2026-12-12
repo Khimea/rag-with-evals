@@ -12,6 +12,7 @@ from llm_eval.models import load_model
 from llm_eval.report import to_markdown as harness_markdown
 
 from rag_eval.chunker import Chunk, load_corpus
+from rag_eval.embeddings import EmbeddingRetriever, FakeEmbedder, OpenAIEmbedder
 from rag_eval.judge import agreement, judge_faithfulness
 from rag_eval.pipeline import REFUSAL, evaluate_pipeline
 from rag_eval.questions import load_questions
@@ -20,8 +21,14 @@ from rag_eval.retrievers import BM25Retriever, Retriever
 
 
 def build_retriever(spec: str, chunks: Sequence[Chunk]) -> Retriever:
+    """'bm25' | 'fake-embeddings' | 'embeddings:<openai embedding model>'."""
     if spec == "bm25":
         return BM25Retriever(chunks)
+    if spec == "fake-embeddings":
+        return EmbeddingRetriever(chunks, FakeEmbedder())
+    kind, _, model = spec.partition(":")
+    if kind == "embeddings" and model:
+        return EmbeddingRetriever(chunks, OpenAIEmbedder(model), cache_dir=".cache/embeddings")
     raise SystemExit(f"unknown retriever: {spec!r}")
 
 
