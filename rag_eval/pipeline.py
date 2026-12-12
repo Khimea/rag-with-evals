@@ -24,6 +24,7 @@ _INSTRUCTIONS = (
 )
 
 _BRACKETED = re.compile(r"\[([^\[\]\s]+)\]")
+_CITATION = re.compile(r"\s*\[[^\[\]\s]+\]")
 
 
 @dataclass
@@ -70,7 +71,10 @@ class RagModel:
         self.records[prompt] = Record(
             prompt, retrieved_ids, response.text, extract_citations(response.text, retrieved_ids)
         )
-        return response
+        # The record keeps the raw answer for the judge. The harness checks get the prose only: a
+        # citation id such as [Devsu-API#pactumjs] must not satisfy a check for the word "PactumJS".
+        prose = _CITATION.sub("", response.text).strip()
+        return ModelResponse(prose, response.input_tokens, response.output_tokens)
 
 
 async def evaluate_pipeline(

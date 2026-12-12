@@ -1,0 +1,24 @@
+{
+  "judge": "anthropic:claude-sonnet-5-5",
+  "calibration": {
+    "n": 12,
+    "agree": 12,
+    "unparseable": 0,
+    "rate": 1.0,
+    "disagreements": []
+  },
+  "input_tokens": 28913,
+  "output_tokens": 2424,
+  "cost_usd": 0.082066,
+  "faithfulness": {
+    "n": 18,
+    "supported": 16,
+    "unsupported": 2,
+    "unparseable": 0,
+    "rate": 0.8889,
+    "unsupported_questions": [
+      "¿Cómo pruebo el sitio con el tamaño de pantalla de un celular sin simular el aparato entero?",
+      "¿Hay algún repo que pruebe el registro y el login de usuarios contra la API de Demoblaze?"
+    ]
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "model": "rag:bm25:anthropic:claude-haiku-5-5",
+  "total": 31,
+  "passed": 24,
+  "errors": 0,
+  "pass_rate": 0.7742,
+  "latency_p50_s": 1.0812,
+  "latency_p95_s": 2.6349,
+  "input_tokens": 24224,
+  "output_tokens": 6338,
+  "cost_usd": 0.005591,
+  "by_tag": {
+    "devsu": 0.25,
+    "duplicate-chunks": 0.0,
+    "lexical": 0.8235,
+    "paraphrase": 0.7143,
+    "playwright": 0.8,
+    "poc": 0.75,
+    "unanswerable": 1.0
+  },
+  "failures": [
+    {
+      "id": "q01",
+      "error": null,
+      "failed_checks": [
+        "regex: expected regex: '\\\\bLAT\\\\b'"
+      ]
+    },
+    {
+      "id": "q09",
+      "error": null,
+      "failed_checks": [
+        "contains: expected contains: 'PactumJS'"
+      ]
+    },
+    {
+      "id": "q11",
+      "error": null,
+      "failed_checks": [
+        "regex: expected regex: '(?i)\\\\b(5|cinco)\\\\b'"
+      ]
+    },
+    {
+      "id": "q17",
+      "error": null,
+      "failed_checks": [
+        "contains: expected contains: 'husky'"
+      ]
+    },
+    {
+      "id": "q18",
+      "error": null,
+      "failed_checks": [
+        "regex: expected regex: '(?i)\\\\b(cuatro|4)\\\\b'"
+      ]
+    },
+    {
+      "id": "q20",
+      "error": null,
+      "failed_checks": [
+        "regex: expected regex: '(?i)devsu-api|pactum'"
+      ]
+    },
+    {
+      "id": "q23",
+      "error": null,
+      "failed_checks": [
+        "contains: expected contains: 'test:cucumber'"
+      ]
+    }
+  ],
+  "retrieval": {
+    "n": 23,
+    "hit@1": 0.5217391304347826,
+    "hit@3": 0.6956521739130435,
+    "hit@5": 0.782608695652174,
+    "mrr": 0.613768115942029,
+    "by_tag": {
+      "devsu": {
+        "n": 4,
+        "hit@1": 0.5,
+        "hit@3": 0.5,
+        "hit@5": 0.75,
+        "mrr": 0.55
+      },
+      "duplicate-chunks": {
+        "n": 1,
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 0.0,
+        "mrr": 0.0
+      },
+      "lexical": {
+        "n": 12,
+        "hit@1": 0.5833333333333334,
+        "hit@3": 0.6666666666666666,
+        "hit@5": 0.8333333333333334,
+        "mrr": 0.6486111111111111
+      },
+      "paraphrase": {
+        "n": 11,
+        "hit@1": 0.45454545454545453,
+        "hit@3": 0.7272727272727273,
+        "hit@5": 0.7272727272727273,
+        "mrr": 0.5757575757575757
+      },
+      "playwright": {
+        "n": 15,
+        "hit@1": 0.4666666666666667,
+        "hit@3": 0.7333333333333333,
+        "hit@5": 0.8,
+        "mrr": 0.5944444444444444
+      },
+      "poc": {
+        "n": 4,
+        "hit@1": 0.75,
+        "hit@3": 0.75,
+        "hit@5": 0.75,
+        "mrr": 0.75
+      }
+    },
+    "retriever": "bm25"
+  },
+  "refusal_rate": 1.0
+}

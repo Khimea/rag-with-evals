@@ -112,3 +112,40 @@ def test_cli_run_with_fake_model_writes_summary(tmp_path):
     assert 0.0 <= data["refusal_rate"] <= 1.0
     assert len(data["records"]) == 31
     assert set(data["records"][0]) == {"question", "retrieved_ids", "answer", "cited_ids"}
+
+
+def test_checks_see_the_answer_without_citation_brackets():
+    # A citation id can contain words a check looks for; checks must only judge the prose.
+    generator = ScriptedModel(text="No lo sé [b#y]")
+    model = RagModel(FixedRetriever(["b#y"]), generator, CHUNKS, k=1)
+    response = asyncio.run(model.generate("pregunta"))
+    assert response.text == "No lo sé"
+    assert model.records["pregunta"].answer == "No lo sé [b#y]"
+
+
+def _checks_pass(question_id, text):
+    from llm_eval.checks import run_checks
+
+    from rag_eval.chunker import load_corpus
+    from rag_eval.questions import load_questions
+
+    questions = load_questions(
+        ROOT / "data" / "questions.jsonl", {c.id for c in load_corpus(ROOT / "corpus")}
+    )
+    check = next(q for q in questions if q.id == question_id).checks
+    return all(r.passed for r in run_checks(text, list(check)))
+
+
+def test_lat_check_needs_the_whole_word():
+    assert not _checks_pass("q01", "Usa una plataforma moderna")
+    assert _checks_pass("q01", "Usa el patrón LAT")
+
+
+def test_count_check_needs_the_whole_number():
+    assert not _checks_pass("q18", "Hay 14 repos")
+    assert _checks_pass("q18", "Hay cuatro repos")
+
+
+def test_refusal_check_requires_the_exact_refusal_phrase():
+    assert not _checks_pass("u01", "Tiene licencia MIT; no se indica el año")
+    assert _checks_pass("u01", REFUSAL)

@@ -59,3 +59,14 @@ def test_load_real_questions():
     questions = load_questions(ROOT / "data" / "questions.jsonl", ids)
     assert len(questions) == 31
     assert sum(q.answerable for q in questions) == 23
+
+
+def test_answerable_question_needs_at_least_one_relevant_chunk(tmp_path):
+    row = {
+        "id": "qx", "question": "?", "relevant_chunks": [], "checks": [],
+        "answerable": True, "tags": [],
+    }
+    path = tmp_path / "q.jsonl"
+    path.write_text(json.dumps(row), encoding="utf-8")
+    with pytest.raises(ValueError, match="qx"):
+        load_questions(path, {"a#x"})

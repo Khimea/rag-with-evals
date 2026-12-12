@@ -1,19 +1,19 @@
 {
   "model": "rag:bm25:anthropic:claude-haiku-5-5",
   "total": 31,
-  "passed": 25,
+  "passed": 24,
   "errors": 0,
-  "pass_rate": 0.8065,
-  "latency_p50_s": 1.1865,
-  "latency_p95_s": 2.8161,
+  "pass_rate": 0.7742,
+  "latency_p50_s": 1.0812,
+  "latency_p95_s": 2.6349,
   "input_tokens": 24224,
-  "output_tokens": 6566,
-  "cost_usd": 0.005705,
+  "output_tokens": 6338,
+  "cost_usd": 0.005591,
   "by_tag": {
-    "devsu": 0.5,
+    "devsu": 0.25,
     "duplicate-chunks": 0.0,
     "lexical": 0.8235,
-    "paraphrase": 0.7857,
+    "paraphrase": 0.7143,
     "playwright": 0.8,
     "poc": 0.75,
     "unanswerable": 1.0
@@ -23,7 +23,7 @@
       "id": "q01",
       "error": null,
       "failed_checks": [
-        "contains: expected contains: 'LAT'"
+        "regex: expected regex: '\\\\bLAT\\\\b'"
       ]
     },
     {
@@ -51,7 +51,14 @@
       "id": "q18",
       "error": null,
       "failed_checks": [
-        "regex: expected regex: '(?i)cuatro|4'"
+        "regex: expected regex: '(?i)\\\\b(cuatro|4)\\\\b'"
+      ]
+    },
+    {
+      "id": "q20",
+      "error": null,
+      "failed_checks": [
+        "regex: expected regex: '(?i)devsu-api|pactum'"
       ]
     },
     {

@@ -26,6 +26,8 @@ def load_questions(path: str | Path, valid_chunk_ids: Collection[str]) -> list[Q
         if not line.strip():
             continue
         row = json.loads(line)
+        if row["answerable"] and not row["relevant_chunks"]:
+            raise ValueError(f"question {row['id']}: answerable but has no relevant chunk")
         for chunk_id in row["relevant_chunks"]:
             if chunk_id not in valid:
                 raise ValueError(f"question {row['id']}: unknown chunk id {chunk_id!r}")

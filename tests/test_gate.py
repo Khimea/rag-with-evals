@@ -6,12 +6,31 @@ from rag_eval.cli import main
 from rag_eval.gate import check_gate
 
 
-def summary(pass_rate, hit3, failures=()):
+def summary(pass_rate, hit3, failures=(), model="rag:bm25:m", total=31, n=23):
     return {
+        "model": model,
+        "total": total,
         "pass_rate": pass_rate,
         "failures": [{"id": f} for f in failures],
-        "retrieval": {"hit@3": hit3},
+        "retrieval": {"hit@3": hit3, "n": n},
     }
+
+
+def test_different_model_or_retriever_is_not_comparable():
+    problems = check_gate(summary(1.0, 1.0, model="rag:fake-embeddings:m"), summary(0.8, 0.8))
+    assert len(problems) == 1
+    assert "not comparable" in problems[0] and "model" in problems[0]
+
+
+def test_different_question_count_is_not_comparable():
+    problems = check_gate(summary(1.0, 1.0, total=3, n=2), summary(0.8, 0.8))
+    assert problems and all("not comparable" in p for p in problems)
+
+
+def test_missing_pass_rate_raises_a_clear_error():
+    broken = {"model": "m", "total": 31, "failures": [], "retrieval": {"hit@3": 0.7, "n": 23}}
+    with pytest.raises(ValueError, match="pass_rate"):
+        check_gate(broken, summary(0.8, 0.8))
 
 
 def test_no_failures_when_equal():

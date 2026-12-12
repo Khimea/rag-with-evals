@@ -1,0 +1,21 @@
+{
+  "judge": "anthropic:claude-sonnet-5-5",
+  "calibration": {
+    "n": 12,
+    "agree": 12,
+    "unparseable": 0,
+    "rate": 1.0,
+    "disagreements": []
+  },
+  "input_tokens": 28821,
+  "output_tokens": 1942,
+  "cost_usd": 0.077062,
+  "faithfulness": {
+    "n": 18,
+    "supported": 18,
+    "unsupported": 0,
+    "unparseable": 0,
+    "rate": 1.0,
+    "unsupported_questions": []
+  }
+}
